@@ -15,10 +15,15 @@ jobs:
         os: [macos-15, macos-26, xcode-27]
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Setup OS for VO automation
-        uses: guidepup/setup-action@0.21.0
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version-file: .nvmrc
+          package-manager-cache: false
+      - run: npm install --global npm@12
+
+      - run: npx --min-release-age=0 --include=optional --allow-scripts=ffmpeg-static -y @guidepup/setup@0.30.0 setup --ci --macos-record
 
       - name: Disable Splash
         run: |
@@ -47,7 +52,7 @@ jobs:
             done
           fi
 
-          /usr/bin/osascript stop-vo.applescript || true
+          /usr/bin/osascript ./preferences/scripts/stop-vo.applescript || true
 
       - name: Read com.apple.VoiceOver4.local.plist
         run: |
@@ -59,7 +64,7 @@ jobs:
           IDENTIFIER=$(
             /usr/libexec/PlistBuddy \
               -c "Print :identifier" \
-              "./${{ matrix.os }}/VoiceOver/VoiceOver4.portable/voidentifier"
+              "./preferences/src/${{ matrix.os }}/VoiceOver/VoiceOver4.portable/voidentifier"
           )
           echo "identifier=$IDENTIFIER" >> "$GITHUB_OUTPUT"
 
@@ -110,13 +115,13 @@ jobs:
 
       - name: Create Volume
         run: |
-          plutil -convert binary1 "./${{ matrix.os }}/VoiceOver/VoiceOver4.portable/default.plist"
-          plutil -convert binary1 "./${{ matrix.os }}/VoiceOver/VoiceOver4.portable/master.plist"
+          plutil -convert binary1 "./preferences/src/${{ matrix.os }}/VoiceOver/VoiceOver4.portable/default.plist"
+          plutil -convert binary1 "./preferences/src/${{ matrix.os }}/VoiceOver/VoiceOver4.portable/master.plist"
 
           hdiutil create \
             -fs APFS \
             -volname GuidepupVoiceOverPreferences \
-            -srcfolder "./${{ matrix.os }}" \
+            -srcfolder "./preferences/src/${{ matrix.os }}" \
             -format UDRW \
             -ov \
             GuidepupVoiceOverPreferences.dmg
@@ -130,10 +135,10 @@ jobs:
       - name: Open & Close VoiceOver Utility
         run: |
           mkdir -p artifacts || true
-          /usr/bin/osascript start-vo-utility.applescript || true
+          /usr/bin/osascript ./preferences/scripts/start-vo-utility.applescript || true
           sleep 5
           screencapture artifacts/vo-utility-end.png || true
-          /usr/bin/osascript stop-vo-utility.applescript || true
+          /usr/bin/osascript ./preferences/scripts/stop-vo-utility.applescript || true
           sleep 1
 
       - name: Launch & Verify VoiceOver Welcome Greeting
@@ -144,13 +149,13 @@ jobs:
 
           for i in {1..20}; do
             echo "Attempt: $i"
-            ACTUAL=$(/usr/bin/osascript vo-return-last-phrase.applescript 2>/dev/null || true)
+            ACTUAL=$(/usr/bin/osascript ./preferences/scripts/vo-return-last-phrase.applescript 2>/dev/null || true)
             echo "Spoken Phrase: $ACTUAL"
             screencapture artifacts/vo-$i.png || true
             sleep 0.1
           done
 
-          /usr/bin/osascript stop-vo.applescript || true
+          /usr/bin/osascript ./preferences/scripts/stop-vo.applescript || true
           sleep 1
 
       - name: Cleanup
@@ -159,7 +164,7 @@ jobs:
           hdiutil detach /Volumes/GuidepupVoiceOverPreferences || true
           rm -f GuidepupVoiceOverPreferences.dmg || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         continue-on-error: true
         with:

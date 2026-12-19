@@ -15,7 +15,7 @@ jobs:
       matrix:
         os: [macos-15, macos-26, xcode-27]
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Create DMG
         run: |
@@ -32,11 +32,11 @@ jobs:
 
       - name: Configure portable preferences
         run: |
-          /usr/bin/osascript start-portable-preferences.applescript || true
+          /usr/bin/osascript ./preferences/scripts/start-portable-preferences.applescript || true
           mkdir -p artifacts || true
           screencapture artifacts/finished.png || true
 
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         if: always()
         continue-on-error: true
         with:
@@ -46,10 +46,10 @@ jobs:
 
       - name: Copy snapshot
         run: |
-          mkdir -p ${{ matrix.os }}/VoiceOver/ || true
+          mkdir -p "./preferences/src/${{ matrix.os }}/VoiceOver/" || true
           rsync -a \
             /Volumes/VoiceOverPreferences/VoiceOver/ \
-            ${{ matrix.os }}/VoiceOver/
+            ./preferences/src/${{ matrix.os }}/VoiceOver/
 
       - name: Cleanup
         if: always()
@@ -59,7 +59,7 @@ jobs:
           rm -rf artifacts || true
 
       - name: Commit and create PR
-        uses: peter-evans/create-pull-request@v8
+        uses: peter-evans/create-pull-request@197560e40247a4a511e4a792e6dbcfbcabd37b03 # v8.1.4
         with:
           commit-message: "feat: update ${{ matrix.os }} voiceover preferences snapshot"
           committer: github-actions[bot] <41898282+github-actions[bot]@users.noreply.github.com>

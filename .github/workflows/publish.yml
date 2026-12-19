@@ -16,17 +16,17 @@ jobs:
         os: [macos-15, macos-26, xcode-27]
 
     steps:
-      - uses: actions/checkout@v6
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Build
         run: |
-          plutil -convert binary1 "./${{ matrix.os }}/VoiceOver/VoiceOver4.portable/default.plist"
-          plutil -convert binary1 "./${{ matrix.os }}/VoiceOver/VoiceOver4.portable/master.plist"
+          plutil -convert binary1 "./preferences/src/${{ matrix.os }}/VoiceOver/VoiceOver4.portable/default.plist"
+          plutil -convert binary1 "./preferences/src/${{ matrix.os }}/VoiceOver/VoiceOver4.portable/master.plist"
 
           hdiutil create \
             -fs APFS \
             -volname guidepup-voiceover-preferences-${{ matrix.os }} \
-            -srcfolder "./${{ matrix.os }}" \
+            -srcfolder "./preferences/src/${{ matrix.os }}" \
             -format UDRW \
             -ov \
             guidepup-voiceover-preferences-${{ matrix.os }}.dmg
