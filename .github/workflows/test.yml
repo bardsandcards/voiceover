@@ -10,7 +10,7 @@ permissions:
   contents: read
 
 jobs:
-  poc:
+  test:
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
