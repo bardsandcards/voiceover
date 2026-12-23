@@ -119,6 +119,10 @@ public final class GuidepupSpeechExtensionAudioUnit:
     }
 
     private static func extractSpeech(from ssml: String) -> String? {
+        if let text = trimmedNonEmpty(joinedVoiceText(from: ssml)) {
+            return text
+        }
+
         if let text = trimmedNonEmpty(
             AVSpeechUtterance(ssmlRepresentation: ssml)?.speechString
         ) {
@@ -138,6 +142,17 @@ public final class GuidepupSpeechExtensionAudioUnit:
                 options: .regularExpression
             )
         )
+    }
+
+    // VoiceOver puts each phrase in its own <voice>. Breaks inside a phrase are
+    // only pauses, e.g. "Control<break/>-Option", so they don't become spaces.
+    private static func joinedVoiceText(from ssml: String) -> String? {
+        let document = try? XMLDocument(data: Data(ssml.utf8), options: [])
+
+        return try? document?.nodes(forXPath: "//voice")
+            .compactMap(\.stringValue)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
     }
 
     private static func trimmedNonEmpty(_ string: String?) -> String? {
