@@ -569,7 +569,6 @@ defaults write \
 # Otherwise VoiceOver reads other languages with Apple's voices, which never
 # reach the speech stream
 LANGUAGE_DETECTION_MODIFIED=1
-defaults write "${LANGUAGE_DETECTION_DOMAIN}" "${LANGUAGE_DETECTION_KEY}" -bool false
 
 echo "Validating Guidepup Speech Audio Unit"
 auval -v ausp gpsp GPUP
