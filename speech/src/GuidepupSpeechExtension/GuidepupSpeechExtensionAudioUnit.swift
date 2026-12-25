@@ -119,12 +119,10 @@ public final class GuidepupSpeechExtensionAudioUnit:
     }
 
     private static func extractSpeech(from ssml: String) -> String? {
-        if let text = trimmedNonEmpty(joinedVoiceText(from: ssml)) {
-            return text
-        }
-
         if let text = trimmedNonEmpty(
-            AVSpeechUtterance(ssmlRepresentation: ssml)?.speechString
+            AVSpeechUtterance(
+                ssmlRepresentation: normalizeForSpeechString(ssml)
+            )?.speechString
         ) {
             return text
         }
@@ -144,15 +142,15 @@ public final class GuidepupSpeechExtensionAudioUnit:
         )
     }
 
-    // VoiceOver puts each phrase in its own <voice>. Breaks inside a phrase are
-    // only pauses, e.g. "Control<break/>-Option", so they don't become spaces.
-    private static func joinedVoiceText(from ssml: String) -> String? {
-        let document = try? XMLDocument(data: Data(ssml.utf8), options: [])
-
-        return try? document?.nodes(forXPath: "//voice")
-            .compactMap(\.stringValue)
-            .filter { !$0.isEmpty }
-            .joined(separator: " ")
+    // speechString turns breaks into spaces, so "Control<break/>-Option" would
+    // become "Control -Option", and it drops the text inside <phoneme>. Breaks
+    // next to another tag stay, as they separate phrases and spelled out letters.
+    private static func normalizeForSpeechString(_ ssml: String) -> String {
+        ssml.replacingOccurrences(
+            of: "</?phoneme[^>]*>|(?<=[^>])<break[^>]*>(?=[^<])",
+            with: "",
+            options: .regularExpression
+        )
     }
 
     private static func trimmedNonEmpty(_ string: String?) -> String? {
